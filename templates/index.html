@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sistem Deteksi Penggunaan Helm</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">HD</div>
+
+                <div>
+                    <h1>Sistem Deteksi Penggunaan Helm</h1>
+                    <p>
+                        Deteksi penggunaan helm pada pengendara
+                        sepeda motor menggunakan YOLOv8
+                    </p>
+                </div>
+            </div>
+        </header>
+
+
+        <!-- KONTEN UTAMA -->
+        <main class="main-content">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Deteksi Kamera Realtime</h2>
+                    <p>
+                        Arahkan kamera ke pengendara sepeda motor
+                        untuk melakukan deteksi.
+                    </p>
+                </div>
+
+                <div id="statusBadge" class="status-badge inactive">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Kamera tidak aktif</span>
+                </div>
+            </div>
+
+
+            <div class="dashboard">
+
+                <!-- AREA KAMERA -->
+                <section class="camera-panel">
+
+                    <div class="panel-heading">
+                        <h3>Area Video Kamera</h3>
+                        <span class="live-label">
+                            <span class="live-dot"></span>
+                            LIVE
+                        </span>
+                    </div>
+
+                    <div class="video-container">
+
+                        <video
+                            id="cameraVideo"
+                            autoplay
+                            playsinline
+                            muted>
+                        </video>
+
+                        <img
+                            id="resultImage"
+                            alt="Hasil deteksi YOLOv8">
+
+                        <div id="cameraPlaceholder"
+                             class="camera-placeholder">
+
+                            <div class="camera-icon">📷</div>
+
+                            <h3>Kamera Belum Aktif</h3>
+
+                            <p>
+                                Tekan tombol Mulai Kamera
+                                untuk memulai deteksi.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="camera-footer">
+                        <span id="cameraInfo">
+                            Menunggu akses kamera
+                        </span>
+
+                        <span>YOLOv8 Detection</span>
+                    </div>
+
+                </section>
+
+
+                <!-- PANEL HASIL -->
+                <aside class="result-panel">
+
+                    <div class="panel-heading">
+                        <h3>Kontrol Deteksi</h3>
+                    </div>
+
+                    <div class="control-buttons">
+
+                        <button id="startButton"
+                                class="btn btn-primary">
+                            <span>▶</span>
+                            Mulai Kamera
+                        </button>
+
+                        <button id="stopButton"
+                                class="btn btn-secondary"
+                                disabled>
+                            <span>■</span>
+                            Stop
+                        </button>
+
+                    </div>
+
+
+                    <div class="result-section">
+
+                        <h3>Status Deteksi</h3>
+
+                        <div id="detectionStatus"
+                             class="detection-status">
+
+                            <div class="status-icon">⌛</div>
+
+                            <div>
+                                <strong>Menunggu kamera</strong>
+                                <p>Belum ada proses deteksi.</p>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="result-section">
+
+                        <div class="result-title">
+                            <h3>Hasil Deteksi</h3>
+
+                            <span id="totalCount"
+                                  class="count-badge">0 objek</span>
+                        </div>
+
+                        <div id="detectionList"
+                             class="detection-list">
+
+                            <div class="empty-result">
+                                Belum ada objek terdeteksi.
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="information-box">
+                        <strong>Informasi</strong>
+
+                        <p>
+                            Sistem menampilkan objek yang berhasil
+                            dideteksi oleh model YOLOv8 berdasarkan
+                            nilai confidence yang ditentukan.
+                        </p>
+
+                    </div>
+
+                </aside>
+
+            </div>
+
+        </main>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <p>
+                Sistem Deteksi Penggunaan Helm
+                <span>•</span>
+                YOLOv8
+            </p>
+
+            <p>
+                Hasil deteksi merupakan keluaran model,
+                bukan verifikasi keselamatan secara mutlak.
+            </p>
+        </footer>
+
+    </div>
+
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>

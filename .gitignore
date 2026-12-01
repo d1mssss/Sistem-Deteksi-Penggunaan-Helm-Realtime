@@ -1,0 +1,25 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Python cache and generated files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local configuration and test/tool caches
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated datasets and inference output
+dataset/
+runs/
+*.mp4
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
