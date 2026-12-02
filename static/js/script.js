@@ -1,4 +1,3 @@
-
 const video = document.getElementById("cameraVideo");
 const resultImage = document.getElementById("resultImage");
 const placeholder = document.getElementById("cameraPlaceholder");
@@ -22,39 +21,19 @@ let detectionRunning = false;
 let processingFrame = false;
 let timer = null;
 
-
-// ==========================================
-// STATUS WEBSITE
-// ==========================================
-
 function updateStatus(message, type) {
     statusText.textContent = message;
-
     statusBadge.className = "status-badge " + type;
 }
 
-
-function updateDetectionStatus(title, description, icon) {
-    detectionStatus.innerHTML = `
-        <div class="status-icon">${icon}</div>
-        <div>
-            <strong>${title}</strong>
-            <p>${description}</p>
-        </div>
-    `;
+function updateDetectionStatus(title, description) {
+    detectionStatus.innerHTML = "<div><strong>" + title + "</strong><p>" + description + "</p></div>";
 }
 
-
-// ==========================================
-// MEMULAI KAMERA DAN DETEKSI
-// ==========================================
-
 async function startCamera() {
-
     if (detectionRunning) return;
 
     try {
-
         updateStatus("Mengakses kamera...", "inactive");
 
         cameraStream = await navigator.mediaDevices.getUserMedia({
@@ -67,7 +46,6 @@ async function startCamera() {
         });
 
         video.srcObject = cameraStream;
-
         await video.play();
 
         detectionRunning = true;
@@ -80,43 +58,21 @@ async function startCamera() {
         stopButton.disabled = false;
 
         updateStatus("Kamera aktif", "active");
-
-        updateDetectionStatus(
-            "Deteksi sedang berjalan",
-            "Sedang menganalisis gambar kamera.",
-            "🔍"
-        );
-
+        updateDetectionStatus("Deteksi sedang berjalan", "Sedang menganalisis gambar kamera.");
         cameraInfo.textContent = "Kamera berhasil diaktifkan";
 
-        // Mulai pengiriman frame ke Flask
         processFrame();
 
     } catch (error) {
-
         console.error("Camera error:", error);
-
         updateStatus("Kamera gagal diakses", "error");
-
-        updateDetectionStatus(
-            "Tidak dapat mengakses kamera",
-            "Periksa izin kamera pada browser.",
-            "⚠️"
-        );
-
+        updateDetectionStatus("Tidak dapat mengakses kamera", "Periksa izin kamera pada browser.");
         cameraInfo.textContent = "Akses kamera gagal";
-
         stopCamera(false);
     }
 }
 
-
-// ==========================================
-// MENGIRIM FRAME KE FLASK
-// ==========================================
-
 async function processFrame() {
-
     if (!detectionRunning || processingFrame) return;
 
     if (video.readyState < 2) {
@@ -127,147 +83,87 @@ async function processFrame() {
     processingFrame = true;
 
     try {
-
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-        context.drawImage(
-            video,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
-
-        const imageData = canvas.toDataURL(
-            "image/jpeg",
-            0.75
-        );
+        const imageData = canvas.toDataURL("image/jpeg", 0.75);
 
         const response = await fetch("/detect", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                image: imageData
-            })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imageData })
         });
 
-        if (!response.ok) {
-            throw new Error("Server deteksi memberikan respons gagal.");
-        }
+        if (!response.ok) throw new Error("Server deteksi memberikan respons gagal.");
 
         const data = await response.json();
+        if (!data.success) throw new Error(data.message || "Deteksi gagal.");
 
-        if (!data.success) {
-            throw new Error(data.message || "Deteksi gagal.");
-        }
-
-        // Menampilkan gambar hasil YOLO
-        resultImage.src =
-            "data:image/jpeg;base64," + data.image;
-
+        resultImage.src = "data:image/jpeg;base64," + data.image;
         resultImage.style.display = "block";
         video.style.display = "none";
 
-        // Memperbarui hasil deteksi
         updateDetectionResults(data);
 
     } catch (error) {
-
         console.error("Detection error:", error);
-
-        updateDetectionStatus(
-            "Proses deteksi terganggu",
-            "Periksa koneksi ke server Flask.",
-            "⚠️"
-        );
-
+        updateDetectionStatus("Proses deteksi terganggu", "Periksa koneksi ke server Flask.");
     } finally {
-
         processingFrame = false;
-
         if (detectionRunning) {
             timer = setTimeout(processFrame, 300);
         }
     }
 }
 
-
-// ==========================================
-// MENAMPILKAN HASIL DETEKSI
-// ==========================================
-
 function updateDetectionResults(data) {
-
     const detections = data.detections || [];
-
     totalCount.textContent = data.total + " objek";
 
     if (detections.length === 0) {
-
-        detectionList.innerHTML = `
-            <div class="empty-result">
-                Tidak ada objek terdeteksi.
-            </div>
-        `;
-
-        updateDetectionStatus(
-            "Kamera aktif",
-            "Belum ditemukan objek yang terdeteksi.",
-            "📷"
-        );
-
+        detectionList.innerHTML = "<div class=\"empty-result\">Tidak ada objek terdeteksi.</div>";
+        updateDetectionStatus("Kamera aktif", "Belum ditemukan objek yang terdeteksi.");
         return;
     }
 
-    detectionList.innerHTML = detections.map(item => {
-
-        const safeName = escapeHTML(item.class_name);
-
-        return `
-            <div class="detection-item">
-                <span>${safeName}</span>
-                <strong>${Number(item.confidence).toFixed(2)}%</strong>
-            </div>
-        `;
-
+    detectionList.innerHTML = detections.map(function(item) {
+        var name = item.display_name || getDisplayName(item.class_name);
+        const safeName = escapeHTML(name);
+        return "<div class=\"detection-item\"><span>" + safeName + "</span><strong>" + Number(item.confidence).toFixed(0) + "%</strong></div>";
     }).join("");
 
-    updateDetectionStatus(
-        "Objek berhasil terdeteksi",
-        `${data.total} objek ditemukan oleh sistem.`,
-        "✓"
-    );
+    updateDetectionStatus("Objek terdeteksi", data.total + " objek ditemukan.");
 }
 
 
-// ==========================================
-// MENGAMANKAN TEKS HASIL DETEKSI
-// ==========================================
+function getDisplayName(className) {
+    var key = String(className).trim().toLowerCase();
+    var map = {
+        "menggunakan_helm": "Menggunakan Helm",
+        "tidak_menggunakan_helm": "Tidak Menggunakan Helm",
+        "pakai_helm": "Menggunakan Helm",
+        "tidak_pakai_helm": "Tidak Menggunakan Helm",
+        "with_helmet": "Menggunakan Helm",
+        "without_helmet": "Tidak Menggunakan Helm",
+        "helmet": "Menggunakan Helm",
+        "no_helmet": "Tidak Menggunakan Helm"
+    };
+    return map[key] || className;
+}
 
 function escapeHTML(value) {
-
-    return String(value).replace(/[&<>"']/g, function(char) {
-        const entities = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
-
-        return entities[char];
-    });
+    var s = String(value);
+    s = s.replace(/&/g, "&amp;");
+    s = s.replace(/</g, "&lt;");
+    s = s.replace(/>/g, "&gt;");
+    s = s.replace(/"/g, "&quot;");
+    s = s.replace(/\'/g, "&#039;");
+    return s;
 }
 
-
-// ==========================================
-// MENGHENTIKAN KAMERA
-// ==========================================
-
-function stopCamera(updateInterface = true) {
+function stopCamera(updateInterface) {
+    if (updateInterface === undefined) updateInterface = true;
 
     detectionRunning = false;
 
@@ -277,11 +173,9 @@ function stopCamera(updateInterface = true) {
     }
 
     if (cameraStream) {
-
-        cameraStream.getTracks().forEach(track => {
+        cameraStream.getTracks().forEach(function(track) {
             track.stop();
         });
-
         cameraStream = null;
     }
 
@@ -290,50 +184,28 @@ function stopCamera(updateInterface = true) {
 
     video.style.display = "none";
     resultImage.style.display = "none";
-
     placeholder.style.display = "flex";
 
     startButton.disabled = false;
     stopButton.disabled = true;
 
     if (updateInterface) {
-
         updateStatus("Kamera tidak aktif", "inactive");
-
-        updateDetectionStatus(
-            "Deteksi dihentikan",
-            "Tekan Mulai Kamera untuk memulai kembali.",
-            "⏹"
-        );
-
-        detectionList.innerHTML = `
-            <div class="empty-result">
-                Belum ada objek terdeteksi.
-            </div>
-        `;
-
+        updateDetectionStatus("Deteksi dihentikan", "Tekan Mulai Kamera untuk memulai kembali.");
+        detectionList.innerHTML = "<div class=\"empty-result\">Belum ada objek terdeteksi.</div>";
         totalCount.textContent = "0 objek";
         cameraInfo.textContent = "Menunggu akses kamera";
     }
 }
 
-
-// ==========================================
-// EVENT TOMBOL
-// ==========================================
-
 startButton.addEventListener("click", startCamera);
-
 stopButton.addEventListener("click", function() {
     stopCamera(true);
 });
 
-
-// Membersihkan kamera ketika halaman ditutup
 window.addEventListener("beforeunload", function() {
-
     if (cameraStream) {
-        cameraStream.getTracks().forEach(track => {
+        cameraStream.getTracks().forEach(function(track) {
             track.stop();
         });
     }
